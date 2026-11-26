@@ -1,3 +1,4 @@
+import { Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsNotEmpty,
@@ -6,11 +7,16 @@ import {
   IsString,
   IsUrl,
   IsUUID,
+  Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 
 export class CreateProductDto {
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   @IsString()
   @IsNotEmpty()
   @MaxLength(60)
@@ -18,21 +24,34 @@ export class CreateProductDto {
 
   @IsOptional()
   @IsString()
-  description?: string;
+  description?: string | null;
 
   @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
+  @Min(0.01)
+  @Max(99999999.99)
   price: number;
 
   @IsOptional()
   @IsUUID()
-  categoryId?: string;
+  categoryId?: string | null;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
   active?: boolean;
 
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  vegetarian?: boolean;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  isNew?: boolean;
+
   @IsOptional()
-  @IsUrl({ require_protocol: true })
-  picture?: string;
+  @IsUrl({
+    require_protocol: true,
+    protocols: ['http', 'https'],
+    require_valid_protocol: true,
+  })
+  picture?: string | null;
 }
