@@ -1,7 +1,11 @@
-import { Repository } from 'typeorm';
+import { QueryFailedError, Repository } from 'typeorm';
 import { Category } from './category.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateCategoryDto } from './dto/create-category';
 import { UpdateCategoryDto } from './dto/update-category';
 
@@ -14,7 +18,7 @@ export class CategoryService {
 
   findAll(): Promise<Category[]> {
     return this.categoryRepository.find({
-      order: { name: 'ASC' },
+      order: { displayOrder: 'ASC', name: 'ASC', id: 'ASC' },
     });
   }
 
@@ -30,9 +34,10 @@ export class CategoryService {
 
   create(dto: CreateCategoryDto): Promise<Category> {
     const category = this.categoryRepository.create({
-      ...dto,
-      name: dto.name,
-      active: true,
+      name: dto.name.trim(),
+      icon: dto.icon ?? null,
+      active: dto.active ?? true,
+      displayOrder: dto.displayOrder ?? 0,
     });
 
     return this.categoryRepository.save(category);
@@ -42,19 +47,39 @@ export class CategoryService {
     const category = await this.findOne(id);
 
     if (dto.name !== undefined) {
-      category.name = dto.name;
+      category.name = dto.name.trim();
     }
 
     if (dto.active !== undefined) {
       category.active = dto.active;
     }
 
+    if (dto.icon !== undefined) {
+      category.icon = dto.icon;
+    }
+
+    if (dto.displayOrder !== undefined) {
+      category.displayOrder = dto.displayOrder;
+    }
+
     return this.categoryRepository.save(category);
   }
 
-  async remove(id:string): Promise<void> {
+  async remove(id: string): Promise<void> {
     const category = await this.findOne(id);
 
-    await this.categoryRepository.remove(category);
+    try {
+      await this.categoryRepository.remove(category);
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        (error.driverError as { code?: string }).code === '23503'
+      ) {
+        throw new ConflictException(
+          'Não é possível excluir uma categoria com produtos vinculados.',
+        );
+      }
+      throw error;
+    }
   }
 }
