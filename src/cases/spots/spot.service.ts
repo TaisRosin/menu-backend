@@ -1,7 +1,11 @@
-import { Repository } from 'typeorm';
+import { QueryFailedError, Repository } from 'typeorm';
 import { Spot } from './spot.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateSpotDto } from './dto/create-spot';
 import { UpdateSpotDto } from './dto/update-spot';
 
@@ -14,7 +18,7 @@ export class SpotService {
 
   findAll(): Promise<Spot[]> {
     return this.spotRepository.find({
-      order: { name: 'ASC' },
+      order: { name: 'ASC', id: 'ASC' },
     });
   }
 
@@ -22,7 +26,7 @@ export class SpotService {
     const spot = await this.spotRepository.findOneBy({ id });
 
     if (!spot) {
-      throw new NotFoundException('Categoria não encontrada');
+      throw new NotFoundException('Mesa não encontrada');
     }
 
     return spot;
@@ -30,9 +34,8 @@ export class SpotService {
 
   create(dto: CreateSpotDto): Promise<Spot> {
     const spot = this.spotRepository.create({
-      ...dto,
-      name: dto.name,
-      active: true,
+      name: dto.name.trim(),
+      active: dto.active ?? true,
     });
 
     return this.spotRepository.save(spot);
@@ -42,7 +45,7 @@ export class SpotService {
     const spot = await this.findOne(id);
 
     if (dto.name !== undefined) {
-      spot.name = dto.name;
+      spot.name = dto.name.trim();
     }
 
     if (dto.active !== undefined) {
@@ -52,9 +55,21 @@ export class SpotService {
     return this.spotRepository.save(spot);
   }
 
-  async remove(id:string): Promise<void> {
+  async remove(id: string): Promise<void> {
     const spot = await this.findOne(id);
 
-    await this.spotRepository.remove(spot);
+    try {
+      await this.spotRepository.remove(spot);
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        (error.driverError as { code?: string }).code === '23503'
+      ) {
+        throw new ConflictException(
+          'Não é possível excluir uma mesa com comandas vinculadas.',
+        );
+      }
+      throw error;
+    }
   }
 }

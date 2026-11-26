@@ -9,6 +9,8 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  UsePipes,
+  ValidationPipe,
 } from '@nestjs/common';
 import { Spot } from './spot.entity';
 import { SpotService } from './spot.service';
@@ -16,6 +18,13 @@ import { CreateSpotDto } from './dto/create-spot';
 import { UpdateSpotDto } from './dto/update-spot';
 
 @Controller('spots')
+@UsePipes(
+  new ValidationPipe({
+    transform: true,
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  }),
+)
 export class SpotController {
   constructor(private readonly service: SpotService) {}
 
@@ -44,7 +53,7 @@ export class SpotController {
     return this.service.update(id, dto);
   }
 
-  @Delete('id')
+  @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.service.remove(id);
