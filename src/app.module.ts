@@ -9,7 +9,7 @@ import { OrderModule } from './cases/orders/order.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({isGlobal: true}),
+    ConfigModule.forRoot({ isGlobal: true }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (ConfigService: ConfigService) => {
@@ -25,15 +25,17 @@ import { OrderModule } from './cases/orders/order.module';
           url: databaseURL,
           schema: dbSchema,
           autoLoadEntities: true,
-          synchronize: true
-        }
-      }
+          synchronize:
+            ConfigService.get<string>('DATABASE_SYNCHRONIZE', 'false') ===
+            'true',
+        };
+      },
     }),
     CategoryModule,
     ProductModule,
     SpotModule,
     GuestCheckModule,
-    OrderModule
+    OrderModule,
   ],
   controllers: [],
   providers: [],

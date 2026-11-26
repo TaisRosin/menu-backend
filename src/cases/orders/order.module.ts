@@ -10,8 +10,12 @@ import { GuestCheckModule } from '../guest-checks/guest-check.module';
 import { ProductModule } from '../products/product.module';
 
 @Module({
-  imports: [GuestCheckModule, ProductModule, TypeOrmModule.forFeature([GuestCheck, Product, Order, OrderItem])],
+  imports: [
+    GuestCheckModule,
+    ProductModule,
+    TypeOrmModule.forFeature([GuestCheck, Product, Order, OrderItem]),
+  ],
   controllers: [OrderController],
-  providers: [OrderService]
+  providers: [OrderService],
 })
 export class OrderModule {}
